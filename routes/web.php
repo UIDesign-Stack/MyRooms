@@ -200,4 +200,12 @@ Route::middleware(['auth', 'role:siswa', 'permission:ujian.kerjakan'])
         Route::post('/{ujian}/selesai', 'selesai')->name('selesai');
     });
 
+Route::middleware(['auth', 'role:siswa', 'permission:nilai.lihat-sendiri'])
+    ->get('/siswa/nilai', [\App\Http\Controllers\Siswa\NilaiController::class, 'index'])
+    ->name('siswa.nilai.index');
+
+Route::middleware(['auth', 'role:siswa', 'permission:absensi.lihat-sendiri'])
+    ->get('/siswa/absensi', [\App\Http\Controllers\Siswa\AbsensiController::class, 'index'])
+    ->name('siswa.absensi.index');
+
 require __DIR__.'/auth.php';
