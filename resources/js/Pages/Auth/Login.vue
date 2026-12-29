@@ -76,8 +76,8 @@ const submit = () => {
 
                 <form class="mt-5" @submit.prevent="submit">
                     <div>
-                        <InputLabel for="email" value="Email" />
-                        <TextInput id="email" v-model="form.email" type="email" class="mt-1 block w-full" required autofocus autocomplete="username" />
+                        <InputLabel for="email" value="Email atau NIS" />
+                        <TextInput id="email" v-model="form.email" type="text" class="mt-1 block w-full" required autofocus autocomplete="username" />
                         <InputError class="mt-2" :message="form.errors.email" />
                     </div>
 

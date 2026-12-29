@@ -33,6 +33,26 @@ watch(search, () => {
 });
 watch([kelasId, status], cari);
 
+const mengimpor = ref(false);
+const galatImpor = ref('');
+function impor(e) {
+    const file = e.target.files[0];
+    if (!file) return;
+    galatImpor.value = '';
+    router.post(route('admin.siswa.impor'), { file }, {
+        forceFormData: true,
+        preserveScroll: true,
+        onStart: () => (mengimpor.value = true),
+        onError: (err) => (galatImpor.value = err.file),
+        onFinish: () => {
+            mengimpor.value = false;
+            e.target.value = '';
+        },
+    });
+}
+
+const undang = (s) => router.post(route('admin.siswa.undang', s.id));
+
 function ubahStatus(s) {
     router.patch(route('admin.siswa.status', s.id), {}, { preserveScroll: true });
 }
@@ -50,6 +70,7 @@ const labelHalaman = (l) =>
 
 const input =
     'w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm focus:border-indigo-400 focus:outline-none focus:ring-2 focus:ring-indigo-100';
+const kartu = 'rounded-2xl border border-slate-200 bg-white p-4 shadow-sm';
 </script>
 
 <template>
@@ -59,22 +80,21 @@ const input =
         <template #title>Data Siswa</template>
 
         <div class="space-y-5">
-
             <!-- Ringkasan -->
             <div class="grid grid-cols-2 gap-4 lg:grid-cols-4">
-                <div class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+                <div :class="kartu">
                     <div class="text-2xl font-extrabold text-slate-800">{{ ringkas.total }}</div>
                     <div class="text-xs text-slate-500">Total siswa</div>
                 </div>
-                <div class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+                <div :class="kartu">
                     <div class="text-2xl font-extrabold text-indigo-600">{{ ringkas.laki }}</div>
                     <div class="text-xs text-slate-500">Laki-laki</div>
                 </div>
-                <div class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+                <div :class="kartu">
                     <div class="text-2xl font-extrabold text-violet-600">{{ ringkas.perempuan }}</div>
                     <div class="text-xs text-slate-500">Perempuan</div>
                 </div>
-                <div class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+                <div :class="kartu">
                     <div class="text-2xl font-extrabold text-amber-600">{{ ringkas.kelas }}</div>
                     <div class="text-xs text-slate-500">Kelas</div>
                 </div>
@@ -94,17 +114,16 @@ const input =
                         <option value="nonaktif">Nonaktif</option>
                     </select>
                     <div class="flex gap-2 lg:ml-auto">
-                        <button
-                            disabled
-                            title="Segera tersedia"
-                            class="cursor-not-allowed rounded-xl border border-slate-200 px-4 py-2.5 text-sm font-semibold text-slate-300"
-                        >Impor Excel</button>
-                        <Link
-                            :href="route('admin.siswa.create')"
-                            class="rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white shadow hover:bg-indigo-700"
-                        >+ Tambah Siswa</Link>
+                        <a :href="route('admin.siswa.templat')" class="rounded-xl border border-slate-200 px-4 py-2.5 text-sm font-semibold text-slate-600 hover:bg-slate-50">Unduh templat</a>
+                        <label class="cursor-pointer rounded-xl border border-emerald-600 px-4 py-2.5 text-sm font-semibold text-emerald-700 hover:bg-emerald-50">
+                            {{ mengimpor ? 'Mengimpor...' : 'Impor Excel' }}
+                            <input type="file" accept=".xlsx,.xls" class="sr-only" :disabled="mengimpor" @change="impor" />
+                        </label>
+                        <Link :href="route('admin.siswa.create')" class="rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white shadow hover:bg-indigo-700">+ Tambah Siswa</Link>
                     </div>
                 </div>
+
+                <p v-if="galatImpor" role="alert" class="mt-4 whitespace-pre-line rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-700">{{ galatImpor }}</p>
 
                 <div class="mt-5 overflow-x-auto">
                     <table class="w-full min-w-[720px] text-left text-sm">
@@ -126,7 +145,10 @@ const input =
                                         <div v-else class="flex h-9 w-9 items-center justify-center rounded-xl bg-indigo-100 text-xs font-bold text-indigo-700">
                                             {{ initials(s.nama) }}
                                         </div>
-                                        <span class="font-medium" :class="s.aktif && 'text-slate-800'">{{ s.nama }}</span>
+                                        <div>
+                                            <span class="font-medium" :class="s.aktif && 'text-slate-800'">{{ s.nama }}</span>
+                                            <span v-if="!s.punya_akun" class="block text-[11px] text-amber-600">Belum punya akun</span>
+                                        </div>
                                     </div>
                                 </td>
                                 <td class="px-3 py-3 font-mono">{{ s.nis }}</td>
@@ -135,13 +157,11 @@ const input =
                                 </td>
                                 <td class="px-3 py-3">{{ s.jenis_kelamin }}</td>
                                 <td class="px-3 py-3">
-                                    <span
-                                        class="rounded-full px-2.5 py-1 text-[11px] font-semibold"
-                                        :class="s.aktif ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-500'"
-                                    >{{ s.aktif ? 'Aktif' : 'Nonaktif' }}</span>
+                                    <span class="rounded-full px-2.5 py-1 text-[11px] font-semibold" :class="s.aktif ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-500'">{{ s.aktif ? 'Aktif' : 'Nonaktif' }}</span>
                                 </td>
                                 <td class="whitespace-nowrap px-3 py-3 text-right">
                                     <Link :href="route('admin.siswa.edit', s.id)" class="mr-3 text-xs font-semibold text-indigo-600 hover:underline">Ubah</Link>
+                                    <button v-if="s.aktif && !s.punya_akun" class="mr-3 text-xs font-semibold text-emerald-600 hover:underline" @click="undang(s)">Undang</button>
                                     <button class="mr-3 text-xs font-semibold text-amber-600 hover:underline" @click="ubahStatus(s)">
                                         {{ s.aktif ? 'Nonaktifkan' : 'Aktifkan' }}
                                     </button>
@@ -166,13 +186,7 @@ const input =
 
                     <div v-if="siswa.last_page > 1" class="flex flex-wrap items-center gap-1">
                         <template v-for="(l, i) in siswa.links" :key="i">
-                            <Link
-                                v-if="l.url"
-                                :href="l.url"
-                                preserve-state
-                                class="rounded-lg px-3 py-1.5"
-                                :class="l.active ? 'bg-indigo-600 text-white' : 'border hover:bg-slate-50'"
-                            >{{ labelHalaman(l.label) }}</Link>
+                            <Link v-if="l.url" :href="l.url" preserve-state class="rounded-lg px-3 py-1.5" :class="l.active ? 'bg-indigo-600 text-white' : 'border hover:bg-slate-50'">{{ labelHalaman(l.label) }}</Link>
                             <span v-else class="rounded-lg border px-3 py-1.5 opacity-40">{{ labelHalaman(l.label) }}</span>
                         </template>
                     </div>

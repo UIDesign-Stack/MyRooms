@@ -21,16 +21,14 @@ const form = useForm({
     alamat: props.siswa?.alamat ?? '',
     foto: null,
     hapus_foto: false,
+    email: '', // hanya dipakai saat menambah, untuk mengirim tautan akun
     password: '',
     aktif: props.siswa?.aktif ?? true,
 });
 
 const fotoPreview = ref(props.siswa?.foto_url ?? null);
-const pakaiNis = ref(true); // tambah: password awal = NIS
 const ubahPass = ref(false); // ubah: atur ulang password
 const lihatPass = ref(false);
-
-const tampilPass = computed(() => (editing ? ubahPass.value : !pakaiNis.value));
 
 const initials = computed(() =>
     (form.nama || 'S').split(' ').map((w) => w[0]).slice(0, 2).join('').toUpperCase()
@@ -53,11 +51,11 @@ function hapusFoto() {
 function simpan() {
     form.clearErrors();
 
-    if (tampilPass.value && form.password.length < 8) {
+    if (editing && ubahPass.value && form.password.length < 8) {
         form.setError('password', 'Minimal 8 karakter');
         return;
     }
-    if (!tampilPass.value) form.password = '';
+    if (!ubahPass.value) form.password = '';
 
     form.transform((d) => ({
         ...d,
@@ -78,13 +76,15 @@ const input = (err) =>
         ? 'border-rose-300 focus:border-rose-400 focus:ring-rose-100'
         : 'border-slate-200 focus:border-indigo-400 focus:ring-indigo-100');
 const label = 'mb-1.5 block text-xs font-semibold text-slate-500';
+const kotak = 'rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6';
+const pilihan = 'flex cursor-pointer items-center gap-3 rounded-xl border border-slate-200 p-3 hover:bg-slate-50';
 </script>
 
 <template>
     <form class="space-y-5" @submit.prevent="simpan">
 
         <!-- Identitas -->
-        <section class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
+        <section :class="kotak">
             <h2 class="font-bold text-slate-800">Identitas Siswa</h2>
             <p class="mt-0.5 text-xs text-slate-400">Tanda <span class="text-rose-500">*</span> wajib diisi</p>
 
@@ -162,7 +162,7 @@ const label = 'mb-1.5 block text-xs font-semibold text-slate-500';
         </section>
 
         <!-- Wali -->
-        <section class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
+        <section :class="kotak">
             <h2 class="font-bold text-slate-800">Orang Tua / Wali</h2>
             <p class="mt-0.5 text-xs text-slate-400">Opsional, untuk keperluan administrasi</p>
 
@@ -186,20 +186,18 @@ const label = 'mb-1.5 block text-xs font-semibold text-slate-500';
         </section>
 
         <!-- Akun -->
-        <section class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
+        <section :class="kotak">
             <h2 class="font-bold text-slate-800">Akun Login</h2>
-            <p class="mt-0.5 text-xs text-slate-400">Siswa masuk memakai NIS dan password. Siswa diminta mengganti password saat login pertama.</p>
 
-            <div class="mt-5 space-y-4">
-                <label v-if="!editing" class="flex cursor-pointer items-center gap-3 rounded-xl border border-slate-200 p-3 hover:bg-slate-50">
-                    <input v-model="pakaiNis" type="checkbox" class="h-4 w-4 rounded border-slate-300 text-indigo-600" />
-                    <div>
-                        <div class="text-sm font-medium text-slate-700">Password awal sama dengan NIS</div>
-                        <div class="text-xs text-slate-400">Hilangkan centang untuk menentukan password sendiri</div>
-                    </div>
-                </label>
+            <div v-if="!editing" class="mt-4">
+                <label :class="label">Email siswa (opsional)</label>
+                <input v-model="form.email" type="email" placeholder="nama@gmail.com" :class="input(form.errors.email)" />
+                <p v-if="form.errors.email" class="mt-1 text-xs text-rose-600">{{ form.errors.email }}</p>
+                <p class="mt-1 text-[11px] text-slate-400">Setelah disimpan, tautan pembuatan akun dibuat. Jika email diisi, tautan juga dikirim ke sana. Siswa membuat kata sandinya sendiri.</p>
+            </div>
 
-                <label v-else class="flex cursor-pointer items-center gap-3 rounded-xl border border-slate-200 p-3 hover:bg-slate-50">
+            <div v-else class="mt-4 space-y-4">
+                <label :class="pilihan">
                     <input v-model="ubahPass" type="checkbox" class="h-4 w-4 rounded border-slate-300 text-indigo-600" />
                     <div>
                         <div class="text-sm font-medium text-slate-700">Atur ulang password</div>
@@ -207,16 +205,10 @@ const label = 'mb-1.5 block text-xs font-semibold text-slate-500';
                     </div>
                 </label>
 
-                <div v-if="tampilPass">
-                    <label :class="label">{{ editing ? 'Password baru' : 'Password' }}</label>
+                <div v-if="ubahPass">
+                    <label :class="label">Password baru</label>
                     <div class="relative">
-                        <input
-                            v-model="form.password"
-                            :type="lihatPass ? 'text' : 'password'"
-                            placeholder="Minimal 8 karakter"
-                            :class="input(form.errors.password)"
-                            class="pr-16"
-                        />
+                        <input v-model="form.password" :type="lihatPass ? 'text' : 'password'" placeholder="Minimal 8 karakter" :class="input(form.errors.password)" class="pr-16" />
                         <button type="button" class="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-semibold text-indigo-600" @click="lihatPass = !lihatPass">
                             {{ lihatPass ? 'Sembunyi' : 'Lihat' }}
                         </button>
@@ -224,7 +216,7 @@ const label = 'mb-1.5 block text-xs font-semibold text-slate-500';
                     <p v-if="form.errors.password" class="mt-1 text-xs text-rose-600">{{ form.errors.password }}</p>
                 </div>
 
-                <label v-if="editing" class="flex cursor-pointer items-center gap-3 rounded-xl border border-slate-200 p-3 hover:bg-slate-50">
+                <label :class="pilihan">
                     <input v-model="form.aktif" type="checkbox" class="h-4 w-4 rounded border-slate-300 text-indigo-600" />
                     <div>
                         <div class="text-sm font-medium text-slate-700">Siswa aktif</div>
@@ -236,15 +228,8 @@ const label = 'mb-1.5 block text-xs font-semibold text-slate-500';
 
         <!-- Tombol -->
         <div class="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-            <Link
-                :href="route('admin.siswa.index')"
-                class="rounded-xl border border-slate-200 px-5 py-2.5 text-center text-sm font-semibold text-slate-600 hover:bg-slate-50"
-            >Batal</Link>
-            <button
-                type="submit"
-                :disabled="form.processing"
-                class="rounded-xl bg-indigo-600 px-6 py-2.5 text-sm font-semibold text-white shadow hover:bg-indigo-700 disabled:opacity-60"
-            >{{ editing ? 'Simpan Perubahan' : 'Simpan Siswa' }}</button>
+            <Link :href="route('admin.siswa.index')" class="rounded-xl border border-slate-200 px-5 py-2.5 text-center text-sm font-semibold text-slate-600 hover:bg-slate-50">Batal</Link>
+            <button type="submit" :disabled="form.processing" class="rounded-xl bg-indigo-600 px-6 py-2.5 text-sm font-semibold text-white shadow hover:bg-indigo-700 disabled:opacity-60">{{ editing ? 'Simpan Perubahan' : 'Simpan Siswa' }}</button>
         </div>
     </form>
 </template>

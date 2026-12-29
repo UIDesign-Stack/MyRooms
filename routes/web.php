@@ -39,7 +39,6 @@ Route::get('/dashboard', function () {
 Route::middleware('auth')->group(function () {
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
-    Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
 });
 
 Route::middleware(['auth', 'role:admin'])
@@ -67,11 +66,14 @@ Route::middleware(['auth', 'role:admin'])
         Route::middleware('permission:siswa.kelola')->group(function () {
             Route::get('/siswa', [SiswaController::class, 'index'])->name('siswa.index');
             Route::get('/siswa/tambah', [SiswaController::class, 'create'])->name('siswa.create');
+            Route::get('/siswa/templat', [\App\Http\Controllers\Admin\ImporSiswaController::class, 'templat'])->name('siswa.templat');
+            Route::post('/siswa/impor', [\App\Http\Controllers\Admin\ImporSiswaController::class, 'impor'])->name('siswa.impor');
             Route::post('/siswa', [SiswaController::class, 'store'])->name('siswa.store');
             Route::get('/siswa/{siswa}/ubah', [SiswaController::class, 'edit'])->name('siswa.edit');
             Route::put('/siswa/{siswa}', [SiswaController::class, 'update'])->name('siswa.update');
             Route::patch('/siswa/{siswa}/status', [SiswaController::class, 'status'])->name('siswa.status');
             Route::delete('/siswa/{siswa}', [SiswaController::class, 'destroy'])->name('siswa.destroy');
+            Route::post('/siswa/{siswa}/undang', [\App\Http\Controllers\UndanganController::class, 'untukSiswa'])->name('siswa.undang');
         });
 
         // Mapel
@@ -85,15 +87,12 @@ Route::middleware(['auth', 'role:admin'])
             Route::delete('/mapel/{mapel}', [MapelController::class, 'destroy'])->name('mapel.destroy');
         });
 
-        // Absensi
-        Route::middleware('permission:absensi.lihat-semua')->group(function () {
-            Route::get('/absensi', [AbsensiController::class, 'index'])
-                ->name('absensi.index');
-        });
+        // Absensi: daftar boleh dibuka oleh yang punya salah satu izin
+        Route::get('/absensi', [AbsensiController::class, 'index'])
+            ->middleware('permission:absensi.lihat-semua|absensi.input')
+            ->name('absensi.index');
 
-       // Absensi
         Route::middleware('permission:absensi.input')->group(function () {
-            Route::get('/absensi', [AbsensiController::class, 'index'])->name('absensi.index');
             Route::get('/absensi/{mapel}/{kelas}', [AbsensiController::class, 'input'])->name('absensi.input');
             Route::post('/absensi/{mapel}/{kelas}', [AbsensiController::class, 'simpan'])->name('absensi.simpan');
         });
@@ -207,5 +206,39 @@ Route::middleware(['auth', 'role:siswa', 'permission:nilai.lihat-sendiri'])
 Route::middleware(['auth', 'role:siswa', 'permission:absensi.lihat-sendiri'])
     ->get('/siswa/absensi', [\App\Http\Controllers\Siswa\AbsensiController::class, 'index'])
     ->name('siswa.absensi.index');
+
+// Undangan: satu menu untuk guru/admin dan siswa
+Route::middleware(['auth', 'role:admin'])
+    ->prefix('admin/undangan')
+    ->name('admin.undangan.')
+    ->controller(\App\Http\Controllers\UndanganController::class)
+    ->group(function () {
+        Route::get('/', 'index')->name('index');
+        Route::post('/', 'store')->name('store');
+        Route::post('/{invitation}/ulang', 'ulang')->name('ulang');
+        Route::delete('/{invitation}', 'destroy')->name('destroy');
+    });
+
+Route::middleware(['guest', 'throttle:20,1'])
+    ->controller(\App\Http\Controllers\UndanganController::class)
+    ->group(function () {
+        Route::get('/daftar/{token}', 'show')->name('undangan.terima');
+        Route::post('/daftar/{token}', 'daftar')->name('undangan.daftar');
+    });
+
+// Notifikasi
+Route::middleware('auth')->controller(\App\Http\Controllers\NotifikasiController::class)->group(function () {
+    Route::get('/notifikasi', 'index')->name('notifikasi.index');
+    Route::post('/notifikasi/dibaca', 'dibaca')->name('notifikasi.dibaca');
+});
+
+// Chat siswa dan guru
+Route::middleware('auth')->prefix('chat')->name('chat.')->controller(\App\Http\Controllers\ChatController::class)->group(function () {
+    Route::get('/', 'kontak')->name('kontak');
+    Route::get('/{user}', 'riwayat')->name('riwayat');
+    Route::post('/{user}', 'kirim')->middleware('throttle:40,1')->name('kirim');
+    Route::post('/{user}/dibaca', 'dibaca')->name('dibaca');
+    Route::post('/{user}/mengetik', 'mengetik')->middleware('throttle:60,1,mengetik')->name('mengetik');
+});
 
 require __DIR__.'/auth.php';

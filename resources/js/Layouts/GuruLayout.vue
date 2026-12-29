@@ -1,6 +1,8 @@
 <script setup>
 import { ref, computed } from 'vue';
 import { Link, usePage } from '@inertiajs/vue3';
+import Lonceng from '@/Components/Lonceng.vue';
+import Chat from '@/Components/Chat.vue';
 
 const user = computed(() => usePage().props.auth?.user ?? {});
 const roles = computed(() => usePage().props.auth?.roles ?? []);
@@ -23,7 +25,7 @@ const allMenu = [
     { label: 'Materi', route: 'admin.materi.index', icon: '▣', can: 'materi.kelola' },
     { label: 'Tugas', route: 'admin.tugas.index', icon: '▤', can: 'tugas.kelola' },
     { label: 'Ujian', route: 'admin.ujian.index', icon: '✎', can: 'ujian.kelola' },
-    // Menu siswa (route belum ada, tampil sebagai "Segera")
+    // Menu siswa
     { label: 'Materi', route: 'siswa.materi.index', icon: '▣', can: 'materi.lihat', cannot: 'materi.kelola' },
     { label: 'Tugas', route: 'siswa.tugas.index', icon: '▤', can: 'tugas.lihat' },
     { label: 'Ujian', route: 'siswa.ujian.index', icon: '✎', can: 'ujian.kerjakan' },
@@ -32,6 +34,7 @@ const allMenu = [
     { group: 'Laporan' },
     { label: 'Rekap & Laporan', icon: '▥', can: 'laporan.absensi' },
     { group: 'Sistem' },
+    { label: 'Undangan', route: 'admin.undangan.index', icon: '✉', role: 'admin' },
     { label: 'Pengaturan', route: 'admin.pengaturan.edit', icon: '⚙', role: 'admin' },
 ];
 
@@ -131,11 +134,12 @@ const initials = computed(() =>
                 </div>
 
                 <div class="ml-auto flex items-center gap-3">
-                    <div class="hidden text-right sm:block">
+                    <Lonceng />
+                    <Link :href="route('profile.edit')" class="hidden text-right sm:block">
                         <div class="text-sm font-semibold text-[#29213b]">{{ user.name || roleLabel }}</div>
                         <div class="text-xs text-slate-500">{{ roleLabel }}</div>
-                    </div>
-                    <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-[#ece0ff] font-bold text-[#5b2bcb]">{{ initials }}</div>
+                    </Link>
+                    <Link :href="route('profile.edit')" aria-label="Profil saya" class="flex h-10 w-10 items-center justify-center rounded-xl bg-[#ece0ff] font-bold text-[#5b2bcb]">{{ initials }}</Link>
                     <Link
                         :href="route('logout')"
                         method="post"
@@ -152,6 +156,7 @@ const initials = computed(() =>
                 <div v-if="flash.error" class="mb-5 rounded-2xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-700">{{ flash.error }}</div>
                 <slot />
             </main>
+            <Chat />
         </div>
     </div>
 </template>

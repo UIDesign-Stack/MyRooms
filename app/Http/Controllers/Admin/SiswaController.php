@@ -3,6 +3,8 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Http\Controllers\UndanganController;
+use App\Models\Invitation;
 use App\Models\Kelas;
 use App\Models\Siswa;
 use App\Models\User;
@@ -11,6 +13,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -20,7 +23,7 @@ class SiswaController extends Controller
     public function index(Request $request): Response
     {
         $siswa = Siswa::query()
-            ->with(['user:id,name', 'kelas:id,nama'])
+            ->with(['user:id,name,wajib_ganti_password', 'kelas:id,nama'])
             ->when($request->search, function ($q, $s) {
                 $q->where(function ($q) use ($s) {
                     $q->where('nis', 'like', "%{$s}%")
@@ -39,6 +42,7 @@ class SiswaController extends Controller
                 'kelas' => $s->kelas->nama,
                 'jenis_kelamin' => $s->jenis_kelamin,
                 'aktif' => $s->aktif,
+                'punya_akun' => ! $s->user->wajib_ganti_password,
                 'foto_url' => $this->fotoUrl($s->foto),
             ]);
 
@@ -65,19 +69,22 @@ class SiswaController extends Controller
     public function store(Request $request): RedirectResponse
     {
         $request->merge(['nis' => trim((string) $request->input('nis'))]);
-        $data = $request->validate($this->aturan());
+        $data = $request->validate($this->aturan() + [
+            'email' => ['nullable', 'email', 'max:255', 'unique:users,email'],
+        ], ['email.unique' => 'Email sudah dipakai.']);
 
-        DB::transaction(function () use ($request, $data) {
-            // Username = NIS. Password awal = NIS kalau tidak diisi, dan wajib diganti siswa.
+        $siswa = DB::transaction(function () use ($request, $data) {
+            // Belum menjadi akun yang bisa dipakai: kata sandinya acak sampai siswa mendaftar lewat tautan
             $user = User::create([
                 'name' => $data['nama'],
                 'username' => $data['nis'],
-                'password' => Hash::make($data['password'] ?? $data['nis']),
+                'email' => $data['email'] ?? null,
+                'password' => Hash::make(Str::random(40)),
                 'wajib_ganti_password' => true,
             ]);
             $user->assignRole('siswa');
 
-            Siswa::create([
+            return Siswa::create([
                 'user_id' => $user->id,
                 'kelas_id' => $data['kelas_id'],
                 'nis' => $data['nis'],
@@ -92,8 +99,7 @@ class SiswaController extends Controller
             ]);
         });
 
-        return redirect()->route('admin.siswa.index')
-            ->with('success', "Siswa {$data['nama']} berhasil ditambahkan.");
+        return app(UndanganController::class)->untukSiswa($siswa);
     }
 
     public function edit(Siswa $siswa): Response
@@ -125,6 +131,11 @@ class SiswaController extends Controller
         $data = $request->validate($this->aturan($siswa));
 
         DB::transaction(function () use ($request, $data, $siswa) {
+            // Undangan lama tidak berlaku kalau NIS berubah
+            if ($siswa->nis !== $data['nis']) {
+                Invitation::where('username', $siswa->nis)->delete();
+            }
+
             $user = $siswa->user;
             $user->name = $data['nama'];
             $user->username = $data['nis'];
@@ -185,6 +196,7 @@ class SiswaController extends Controller
         if ($siswa->foto) {
             Storage::disk('public')->delete($siswa->foto);
         }
+        Invitation::where('username', $siswa->nis)->delete();
         $siswa->user->delete(); // data siswa ikut terhapus (cascade)
 
         return back()->with('success', "Siswa {$nama} berhasil dihapus.");

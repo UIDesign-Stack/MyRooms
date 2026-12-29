@@ -33,7 +33,8 @@ class LoginRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'email' => ['required', 'string', 'email'],
+            // Boleh diisi email atau NIS/username
+            'email' => ['required', 'string'],
             'password' => ['required', 'string'],
         ];
     }
@@ -47,7 +48,9 @@ class LoginRequest extends FormRequest
     {
         $this->ensureIsNotRateLimited();
 
-        if (! Auth::attempt($this->only('email', 'password'), $this->boolean('remember'))) {
+        $kredensial = [$this->kolom() => $this->input('email'), 'password' => $this->input('password')];
+
+        if (! Auth::attempt($kredensial, $this->boolean('remember'))) {
             RateLimiter::hit($this->throttleKey());
 
             throw ValidationException::withMessages([
@@ -90,14 +93,19 @@ class LoginRequest extends FormRequest
             return $this->throttleKey;
         }
 
-        $email = $this->input('email');
+        $isian = $this->input('email');
 
-        $user = is_string($email) && $email !== ''
-            ? Auth::getProvider()->retrieveByCredentials(['email' => $email])
+        $user = is_string($isian) && $isian !== ''
+            ? Auth::getProvider()->retrieveByCredentials([$this->kolom() => $isian])
             : null;
 
         return $this->throttleKey = $user
             ? 'user:'.$user->getAuthIdentifier().'|'.$this->ip()
             : Str::transliterate(Str::lower($this->string('email')).'|'.$this->ip());
+    }
+
+    private function kolom(): string
+    {
+        return str_contains((string) $this->input('email'), '@') ? 'email' : 'username';
     }
 }
