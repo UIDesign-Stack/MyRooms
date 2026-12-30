@@ -5,55 +5,28 @@ namespace App\Http\Controllers;
 use App\Events\PesanTerkirim;
 use App\Events\SedangMengetik;
 use App\Models\Pesan;
-use App\Models\Siswa;
 use App\Models\User;
+use App\Services\DaftarKontak;
 use Illuminate\Http\Request;
 
 class ChatController extends Controller
 {
-    public function kontak(Request $request)
+    public function kontak(Request $request, DaftarKontak $kontak)
     {
-        $saya = $request->user();
-
-        // Siswa melihat guru, guru melihat siswa aktif
-        $daftar = $saya->hasRole('admin')
-            ? User::whereIn('id', Siswa::where('aktif', true)->pluck('user_id'))->get()
-            : User::role('admin')->get();
-
-        $belum = Pesan::where('penerima_id', $saya->id)->whereNull('dibaca_pada')
-            ->selectRaw('pengirim_id, count(*) as total')->groupBy('pengirim_id')->pluck('total', 'pengirim_id');
-
-        $terakhir = Pesan::where('pengirim_id', $saya->id)->orWhere('penerima_id', $saya->id)
-            ->latest('id')->limit(500)->get()
-            ->groupBy(fn ($p) => $p->pengirim_id === $saya->id ? $p->penerima_id : $p->pengirim_id)
-            ->map(fn ($g) => $g->first()->id);
-
-        return response()->json(
-            $daftar->map(fn (User $u) => [
-                'id' => $u->id,
-                'nama' => $u->name,
-                'belum' => (int) ($belum[$u->id] ?? 0),
-                'urut' => $terakhir[$u->id] ?? 0,
-            ])->sortBy([['urut', 'desc'], ['nama', 'asc']])->values()
-        );
+        return response()->json($kontak->untuk($request->user()));
     }
 
     public function riwayat(Request $request, User $user)
     {
-        $id = $this->boleh($request, $user);
+        $id = $this->pastikanBoleh($request, $user);
         $this->tandai($id, $user->id);
 
-        return response()->json(
-            Pesan::where(fn ($q) => $q->where('pengirim_id', $id)->where('penerima_id', $user->id))
-                ->orWhere(fn ($q) => $q->where('pengirim_id', $user->id)->where('penerima_id', $id))
-                ->latest('id')->limit(50)->get()->reverse()->values()
-                ->map->ringkas()
-        );
+        return response()->json($this->percakapan($id, $user->id));
     }
 
     public function kirim(Request $request, User $user)
     {
-        $id = $this->boleh($request, $user);
+        $id = $this->pastikanBoleh($request, $user);
         $data = $request->validate(['isi' => ['required', 'string', 'max:2000']]);
 
         $pesan = Pesan::create(['pengirim_id' => $id, 'penerima_id' => $user->id] + $data);
@@ -66,7 +39,7 @@ class ChatController extends Controller
     // Hanya sinyal sesaat, tidak disimpan
     public function mengetik(Request $request, User $user)
     {
-        $id = $this->boleh($request, $user);
+        $id = $this->pastikanBoleh($request, $user);
         rescue(fn () => broadcast(new SedangMengetik($id, $user->id)));
 
         return response()->noContent();
@@ -74,9 +47,18 @@ class ChatController extends Controller
 
     public function dibaca(Request $request, User $user)
     {
-        $this->tandai($this->boleh($request, $user), $user->id);
+        $this->tandai($this->pastikanBoleh($request, $user), $user->id);
 
         return response()->noContent();
+    }
+
+    // 50 pesan terakhir antara dua pengguna, urut dari yang paling lama
+    private function percakapan(int $saya, int $lawan)
+    {
+        return Pesan::where(fn ($q) => $q->where('pengirim_id', $saya)->where('penerima_id', $lawan))
+            ->orWhere(fn ($q) => $q->where('pengirim_id', $lawan)->where('penerima_id', $saya))
+            ->latest('id')->limit(50)->get()->reverse()->values()
+            ->map->ringkas();
     }
 
     private function tandai(int $saya, int $lawan): void
@@ -85,8 +67,8 @@ class ChatController extends Controller
             ->update(['dibaca_pada' => now()]);
     }
 
-    // Salah satu pihak harus guru/admin
-    private function boleh(Request $request, User $lawan): int
+    // Salah satu pihak harus guru/admin. Mengembalikan id pengguna yang login.
+    private function pastikanBoleh(Request $request, User $lawan): int
     {
         $saya = $request->user();
         abort_unless($saya->id !== $lawan->id && ($saya->hasRole('admin') || $lawan->hasRole('admin')), 403);

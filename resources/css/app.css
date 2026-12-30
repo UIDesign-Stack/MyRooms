@@ -1,3 +1,135 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+@layer components {
+    /* ===== Umum (dipakai semua halaman) ===== */
+    .page { @apply space-y-5 sm:space-y-7; }
+    .card { @apply min-w-0 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6; }
+    .card-hover { @apply transition duration-300 hover:-translate-y-1 hover:shadow-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-indigo-500 motion-reduce:transform-none motion-reduce:transition-none; }
+    .card-header { @apply flex items-center justify-between gap-3; }
+    .section-header { @apply mb-4 flex items-center justify-between gap-3; }
+    .section-title { @apply text-base font-bold text-slate-800; }
+    .subtitle { @apply mt-1 text-xs text-slate-400; }
+    .badge { @apply shrink-0 rounded-lg bg-white px-3 py-2 text-xs font-medium text-slate-500 shadow-sm ring-1 ring-slate-200; }
+    .icon-box { @apply flex size-11 shrink-0 items-center justify-center rounded-xl text-xl; }
+    .list-item { @apply flex items-center gap-3 rounded-xl border border-slate-100 p-3 sm:gap-4 sm:p-4; }
+    .list-link { @apply transition hover:border-indigo-100 hover:bg-indigo-50/40; }
+    .list-title { @apply truncate text-sm font-semibold text-slate-700; }
+    .score { @apply shrink-0 text-lg font-bold text-indigo-600; }
+    .dot { @apply size-2 shrink-0 rounded-full; }
+    .page-footer { @apply border-t border-slate-200 pt-5 text-center text-xs text-slate-400; }
+
+    /* ===== Warna ===== */
+    .tone-indigo { @apply bg-indigo-50 text-indigo-600; }
+    .tone-blue { @apply bg-blue-50 text-blue-600; }
+    .tone-violet { @apply bg-violet-50 text-violet-600; }
+    .tone-amber { @apply bg-amber-50 text-amber-600; }
+    .tone-emerald { @apply bg-emerald-50 text-emerald-600; }
+
+    /* ===== Grid ===== */
+    .grid-panels { @apply grid grid-cols-1 gap-4 sm:gap-5 xl:grid-cols-2; }
+    .grid-panels > :only-child { @apply xl:col-span-2; }
+    .grid-stats { @apply grid grid-cols-1 gap-3 min-[420px]:grid-cols-2 sm:gap-4 xl:grid-cols-4; }
+    .grid-shortcuts { @apply grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-4; }
+
+    /* ===== Banner ===== */
+    .banner { @apply relative overflow-hidden rounded-2xl bg-gradient-to-r from-indigo-700 via-indigo-600 to-violet-600 p-5 text-white shadow-xl shadow-indigo-200 sm:p-8; }
+    .banner-badge { @apply mb-3 inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-3 py-1 text-xs font-medium text-indigo-50; }
+    .banner-title { @apply text-xl font-bold sm:text-3xl; }
+    .banner-text { @apply mt-2 max-w-lg text-sm leading-relaxed text-indigo-100; }
+    .banner-decor { @apply pointer-events-none absolute; }
+
+    /* ===== Statistik & pintasan ===== */
+    .stat-value { @apply mt-4 break-words text-2xl font-extrabold tracking-tight text-slate-800 sm:text-3xl; }
+    .stat-label { @apply mt-1 text-sm font-semibold text-slate-600; }
+    .mini-stat { @apply rounded-xl bg-slate-50 p-4 text-center; }
+
+    /* ===== Progress & kosong ===== */
+    .progress { @apply flex overflow-hidden rounded-full; }
+    .progress-fill { @apply h-full transition-all duration-500 motion-reduce:transition-none; }
+    .empty-state { @apply rounded-xl border border-dashed border-slate-200 px-4 py-10 text-center; }
+}
+
+@layer components {
+    /* ===== Form ===== */
+    .form-label { @apply mb-1.5 block text-xs font-semibold text-slate-500; }
+    .form-input { @apply w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm focus:border-indigo-400 focus:outline-none focus:ring-2 focus:ring-indigo-100; }
+
+    /* ===== Label & tombol kecil ===== */
+    .tag { @apply inline-block rounded-lg px-2.5 py-1 text-xs font-semibold; }
+    .btn-sm { @apply inline-block rounded-lg px-3.5 py-2 text-xs font-semibold; }
+    .btn-primary { @apply bg-indigo-600 text-white hover:bg-indigo-700; }
+    .btn-secondary { @apply bg-slate-500 text-white hover:bg-slate-600; }
+    .btn-disabled { @apply cursor-not-allowed bg-slate-100 text-slate-400; }
+
+    /* ===== Kartu ringkasan ===== */
+    .summary { @apply min-w-0 rounded-2xl border p-3 text-xs shadow-sm sm:p-4; }
+    .summary-value { @apply text-xl font-extrabold sm:text-2xl; }
+
+    /* ===== Tabel: jadi kartu di layar kecil ===== */
+    .data-table { @apply block w-full text-left text-sm md:table; }
+    .data-table thead { @apply hidden md:table-header-group; }
+    .data-table tbody { @apply block space-y-3 md:table-row-group; }
+    .data-table th { @apply px-3 py-3 text-xs uppercase tracking-wide text-slate-400; }
+    .data-table tr { @apply block rounded-xl border border-slate-200 p-2 md:table-row md:rounded-none md:border-0 md:border-b md:border-slate-100 md:p-0 md:hover:bg-slate-50; }
+    .data-table td { @apply flex items-center justify-between gap-3 px-2 py-1.5 md:table-cell md:px-3 md:py-3; }
+    .data-table td[data-label]::before { content: attr(data-label); @apply text-xs text-slate-400 md:hidden; }
+}
+
+@layer components {
+    /* ===== Tombol & pesan ===== */
+    .btn { @apply inline-block rounded-xl border border-transparent px-5 py-2.5 text-center text-sm font-semibold disabled:opacity-60; }
+    .btn-outline { @apply border-slate-200 text-slate-600 hover:bg-slate-50; }
+    .btn-success { @apply border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100; }
+    .alert { @apply rounded-xl border p-3 text-xs; }
+    .alert-info { @apply border-sky-100 bg-sky-50 text-sky-700; }
+    .alert-error { @apply border-rose-200 bg-rose-50 text-rose-700; }
+
+    /* ===== Tabel input absensi (HP: 4 pilihan sejajar) ===== */
+    .data-table-absen tr { @apply grid grid-cols-4 md:table-row; }
+    .data-table.data-table-absen td.cell-full { @apply col-span-4; }
+    .data-table.data-table-absen td.cell-radio { @apply flex-col items-center justify-center gap-1 text-center; }
+}
+
+@layer components {
+    .form-input.form-input-error { @apply border-rose-300 focus:border-rose-400 focus:ring-rose-100; }
+    .breadcrumb { @apply flex flex-wrap items-center gap-2 text-xs text-slate-400; }
+}
+
+@layer components {
+    /* ===== Toggle aktif/nonaktif ===== */
+    .toggle { @apply relative inline-block h-6 w-11 shrink-0 rounded-full bg-slate-300 transition; }
+    .toggle-knob { @apply absolute left-0.5 top-0.5 size-5 rounded-full bg-white shadow transition-all; }
+    .toggle-on { @apply bg-emerald-500; }
+    .toggle-on .toggle-knob { @apply left-[22px]; }
+
+    /* ===== Paginasi ===== */
+    .page-link { @apply rounded-lg border border-slate-200 px-3 py-1.5 hover:bg-slate-50; }
+    .page-link-active { @apply border-indigo-600 bg-indigo-600 text-white hover:bg-indigo-700; }
+    .page-link-disabled { @apply opacity-40 hover:bg-transparent; }
+}
+
+@layer components {
+    /* ===== Form lanjutan ===== */
+    .form-input:disabled { @apply cursor-not-allowed bg-slate-50 text-slate-500; }
+    .form-error { @apply mt-1 block text-xs text-rose-600; }
+    .choice { @apply flex items-center justify-between gap-2 rounded-xl border border-slate-200 px-4 py-3 text-left text-sm font-semibold text-slate-500 transition hover:bg-slate-50; }
+    .choice-active { @apply border-indigo-500 bg-indigo-50 text-indigo-700 hover:bg-indigo-50; }
+}
+
+@layer components {
+    /* ===== Modal ===== */
+    .modal-overlay { @apply fixed inset-0 z-[60] flex items-center justify-center bg-slate-950/60 p-3 sm:p-4; }
+    .modal-panel { @apply flex max-h-[92vh] w-full max-w-3xl flex-col rounded-2xl bg-white p-4 shadow-2xl sm:p-6; }
+}
+
+@layer components {
+    /* ===== Upload file ===== */
+    .dropzone { @apply flex cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed border-slate-300 px-4 py-8 text-center transition hover:bg-slate-50 focus-within:ring-2 focus-within:ring-indigo-200; }
+    .file-row { @apply flex items-center gap-3 rounded-xl border border-slate-200 bg-slate-50 p-3; }
+}
+
+@layer components {
+    .btn-emerald { @apply bg-emerald-600 text-white hover:bg-emerald-700; }
+}

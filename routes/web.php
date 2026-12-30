@@ -241,4 +241,11 @@ Route::middleware('auth')->prefix('chat')->name('chat.')->controller(\App\Http\C
     Route::post('/{user}/mengetik', 'mengetik')->middleware('throttle:60,1,mengetik')->name('mengetik');
 });
 
+// Laporan
+Route::middleware(['auth', 'role:admin'])->prefix('admin/laporan')->name('admin.laporan.')
+    ->controller(\App\Http\Controllers\Admin\LaporanController::class)->group(function () {
+        Route::get('/', 'index')->name('index');
+        Route::get('/excel', 'excel')->name('excel');
+    });
+
 require __DIR__.'/auth.php';

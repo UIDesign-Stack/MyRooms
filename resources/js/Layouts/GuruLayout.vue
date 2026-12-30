@@ -32,7 +32,7 @@ const allMenu = [
     { label: 'Nilai Saya', route: 'siswa.nilai.index', icon: '▥', can: 'nilai.lihat-sendiri' },
     { label: 'Absensi Saya', route: 'siswa.absensi.index', icon: '✓', can: 'absensi.lihat-sendiri' },
     { group: 'Laporan' },
-    { label: 'Rekap & Laporan', icon: '▥', can: 'laporan.absensi' },
+    { label: 'Rekap & Laporan', route: 'admin.laporan.index', icon: '▥', can: 'laporan.absensi' },
     { group: 'Sistem' },
     { label: 'Undangan', route: 'admin.undangan.index', icon: '✉', role: 'admin' },
     { label: 'Pengaturan', route: 'admin.pengaturan.edit', icon: '⚙', role: 'admin' },
